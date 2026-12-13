@@ -146,15 +146,35 @@
             >
               القوانين
             </button>
+            <button
+              type="button"
+              onclick="scrollToSection('discordSyncSection')"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-trg-850 hover:bg-trg-750 text-neon-300 border border-neon-500/30 transition-all"
+            >
+              ربط الديسكورد
+            </button>
           </nav>
         </div>
 
-        <!-- شارة Triggers Management وأزرار إدارة المخالفات -->
+        <!-- شارة حالة المزامنة وأزرار إدارة المخالفات -->
         <div class="flex flex-wrap items-center gap-2">
-          <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-trg-850 text-neon-300 border border-neon-500/35">
-            <span class="w-2 h-2 rounded-full bg-neon-400 animate-pulse"></span>
-            <span>Triggers Management</span>
-          </span>
+          <button
+            type="button"
+            onclick="scrollToSection('discordSyncSection')"
+            id="headerSyncBadge"
+            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-trg-850 text-neon-300 border border-neon-500/35 hover:border-neon-400 transition-all"
+          >
+            <span id="headerSyncDot" class="w-2 h-2 rounded-full bg-neon-400"></span>
+            <span id="headerSyncText">Discord Sync: جاهز</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="syncDiscordNow(false)"
+            class="inline-flex items-center justify-center gap-1.5 bg-trg-850 hover:bg-trg-750 text-neon-300 border border-neon-500/35 text-xs sm:text-sm font-extrabold px-3.5 py-2 rounded-xl transition-all active:scale-95"
+          >
+            <span>🔄 مزامنة الآن</span>
+          </button>
 
           <button
             type="button"
@@ -326,6 +346,143 @@
       </div>
     </section>
 
+    <!-- قسم ربط الديسكورد (Discord Sync) والمزامنة التلقائية -->
+    <section id="discordSyncSection" class="bg-trg-900/95 border border-neon-500/30 rounded-2xl p-4 sm:p-6 space-y-5 shadow-xl">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-neon-500/15 pb-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-base sm:text-xl font-black text-white font-cairo">ربط الديسكورد التلقائي — Discord Sync</h2>
+            <span id="syncStatusPill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-trg-850 text-neon-300 border border-neon-500/30">
+              متوقف مؤقتاً
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">
+            استقبل المحاسبات الجديدة من روم الديسكورد تلقائياً عبر قناة/Feed أو Bot Token + Bridge، أو الصق رسائل المحاسبة لتحليلها وإضافتها فوراً دون تكرار.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="toggleAutoSyncBtn"
+            onclick="toggleAutoSync()"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black bg-neon-500 hover:bg-neon-400 text-trg-950 transition-all"
+          >
+            ▶ تشغيل الفحص التلقائي
+          </button>
+          <button
+            type="button"
+            onclick="syncDiscordNow(false)"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-trg-850 hover:bg-trg-750 text-neon-300 border border-neon-500/30 transition-all"
+          >
+            🔄 مزامنة الآن
+          </button>
+        </div>
+      </div>
+
+      <!-- إعدادات الاتصال بالديسكورد -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div>
+          <label for="discordChannelId" class="block text-xs font-bold text-slate-300 mb-1.5">رقم الروم (Channel ID)</label>
+          <input
+            type="text"
+            id="discordChannelId"
+            onchange="saveDiscordSettings()"
+            placeholder="مثال: 123456789012345678"
+            class="w-full bg-trg-850 text-white border border-neon-500/25 focus:border-neon-400 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-mono outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="discordBotToken" class="block text-xs font-bold text-slate-300 mb-1.5">Bot Token (اختياري عبر Bridge)</label>
+          <input
+            type="password"
+            id="discordBotToken"
+            onchange="saveDiscordSettings()"
+            placeholder="Bot xxxxx..."
+            class="w-full bg-trg-850 text-white border border-neon-500/25 focus:border-neon-400 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-mono outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="discordFeedUrl" class="block text-xs font-bold text-slate-300 mb-1.5">رابط Bridge / Webhook JSON Feed</label>
+          <input
+            type="url"
+            id="discordFeedUrl"
+            onchange="saveDiscordSettings()"
+            placeholder="https://your-bridge-domain/messages"
+            class="w-full bg-trg-850 text-white border border-neon-500/25 focus:border-neon-400 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-mono outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="syncIntervalSec" class="block text-xs font-bold text-slate-300 mb-1.5">فترة الفحص التلقائي</label>
+          <select
+            id="syncIntervalSec"
+            onchange="updateSyncInterval()"
+            class="w-full bg-trg-850 text-white border border-neon-500/25 focus:border-neon-400 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold outline-none"
+          >
+            <option value="15">كل 15 ثانية</option>
+            <option value="30" selected>كل 30 ثانية</option>
+            <option value="60">كل دقيقة</option>
+            <option value="120">كل دقيقتين</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- الاستيراد الفوري / اختبار رسالة قادمة من الديسكورد -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-1">
+        <div class="lg:col-span-8 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="discordRawInput" class="text-xs font-bold text-slate-300">
+              استيراد / لصق رسائل محاسبة جديدة من الديسكورد (نص عادي أو JSON)
+            </label>
+            <button
+              type="button"
+              onclick="fillSampleDiscordPayload()"
+              class="text-[11px] font-bold text-neon-400 hover:text-neon-300 underline"
+            >
+              إدراج مثال رسالة ديسكورد
+            </button>
+          </div>
+          <textarea
+            id="discordRawInput"
+            rows="3"
+            placeholder="مثال:
+هروب من السيناريو
+45 دقيقه سجن
+( ميوت لمده 24 ساعه شات )"
+            class="w-full bg-trg-950 text-white placeholder-slate-500 border border-neon-500/25 focus:border-neon-400 rounded-xl p-3 text-xs sm:text-sm outline-none"
+          ></textarea>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onclick="ingestManualDiscordInput()"
+              class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black bg-neon-500 hover:bg-neon-400 text-trg-950 transition-all"
+            >
+              ⚡ تحليل وإضافة المحاسبات الجديدة
+            </button>
+            <span id="lastSyncMeta" class="text-[11px] text-slate-400 font-mono">
+              آخر مزامنة: لم تتم بعد • المضاف تلقائياً: <strong id="autoAddedCount" class="text-neon-400">0</strong>
+            </span>
+          </div>
+        </div>
+
+        <!-- سجل المزامنة الأخير -->
+        <div class="lg:col-span-4 bg-trg-950/90 border border-neon-500/20 rounded-xl p-3.5 flex flex-col justify-between">
+          <div>
+            <div class="text-xs font-extrabold text-neon-300 mb-2">سجل المزامنة المباشر</div>
+            <ul id="syncLogList" class="space-y-1.5 text-[11px] text-slate-300 max-h-28 overflow-y-auto">
+              <li class="text-slate-500">في انتظار أول عملية مزامنة...</li>
+            </ul>
+          </div>
+          <div class="mt-2 pt-2 border-t border-neon-500/10 text-[10px] text-slate-500">
+            ملاحظة: المتصفح يمنع طلبات Discord REST API المباشرة بالـ Token بسبب CORS دون وسيط (Proxy/Bridge) أو Feed Endpoint.
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- شريط البحث والفلترة والتبويبات -->
     <section id="rulesSection" class="bg-trg-900/95 border border-neon-500/25 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
@@ -448,7 +605,7 @@
   <footer class="bg-trg-900/95 border-t border-neon-500/20 py-4 mt-10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-extrabold text-neon-400">Triggers / TRG • TG| ThMrH [250]</span>
-      <span>يتم حفظ الإضافات والتعديلات تلقائياً في المتصفح</span>
+      <span>يتم حفظ الإضافات والتعديلات وإعدادات المزامنة تلقائياً في المتصفح</span>
     </div>
   </footer>
 
@@ -626,11 +783,27 @@
     ];
 
     const RULES_STORAGE_KEY = 'trg_thmrh_punishments_rules_v1';
+    const DISCORD_CONFIG_KEY = 'trg_thmrh_discord_sync_config_v1';
+
     let rulesData = [];
     let activeTab = 'all';
+    let autoSyncTimer = null;
+    let isAutoSyncRunning = false;
+
+    let discordConfig = {
+      channelId: '',
+      botToken: '',
+      feedUrl: '',
+      intervalSec: 30,
+      seenMessageIds: [],
+      autoAddedCount: 0,
+      lastSyncAt: null,
+      logs: [],
+    };
 
     document.addEventListener('DOMContentLoaded', () => {
       loadRulesFromStorage();
+      loadDiscordConfig();
       updateAllCounters();
       applyFilters();
     });
@@ -669,6 +842,408 @@
 
     function cloneRules(list) {
       return JSON.parse(JSON.stringify(list));
+    }
+
+    // ==================== إعدادات ومزامنة الديسكورد ====================
+    function loadDiscordConfig() {
+      try {
+        const raw = localStorage.getItem(DISCORD_CONFIG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          discordConfig = { ...discordConfig, ...parsed };
+        }
+      } catch (err) {
+        // تجاهل خطأ القراءة
+      }
+
+      document.getElementById('discordChannelId').value = discordConfig.channelId || '';
+      document.getElementById('discordBotToken').value = discordConfig.botToken || '';
+      document.getElementById('discordFeedUrl').value = discordConfig.feedUrl || '';
+      document.getElementById('syncIntervalSec').value = String(discordConfig.intervalSec || 30);
+      renderSyncMetaAndLogs();
+    }
+
+    function saveDiscordConfig() {
+      try {
+        localStorage.setItem(DISCORD_CONFIG_KEY, JSON.stringify(discordConfig));
+      } catch (err) {
+        // تجاهل خطأ الحفظ
+      }
+    }
+
+    function saveDiscordSettings() {
+      discordConfig.channelId = document.getElementById('discordChannelId').value.trim();
+      discordConfig.botToken = document.getElementById('discordBotToken').value.trim();
+      discordConfig.feedUrl = document.getElementById('discordFeedUrl').value.trim();
+      discordConfig.intervalSec = parseInt(document.getElementById('syncIntervalSec').value, 10) || 30;
+      saveDiscordConfig();
+      pushSyncLog('تم حفظ إعدادات ربط الديسكورد');
+    }
+
+    function updateSyncInterval() {
+      saveDiscordSettings();
+      if (isAutoSyncRunning) {
+        stopAutoSync();
+        startAutoSync();
+      }
+    }
+
+    function addSyncLog(msg) {
+      const time = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      discordConfig.logs = [{ time, msg }, ...(discordConfig.logs || [])].slice(0, 15);
+      discordConfig.lastSyncAt = time;
+      saveDiscordConfig();
+      renderSyncMetaAndLogs();
+    }
+
+    function pushSyncLog(msg) {
+      addSyncLog(msg);
+    }
+
+    function renderSyncMetaAndLogs() {
+      document.getElementById('autoAddedCount').textContent = discordConfig.autoAddedCount || 0;
+      document.getElementById('lastSyncMeta').innerHTML =
+        `آخر مزامنة: ${discordConfig.lastSyncAt ? escapeHtml(discordConfig.lastSyncAt) : 'لم تتم بعد'} • المضاف تلقائياً: <strong id="autoAddedCount" class="text-neon-400">${discordConfig.autoAddedCount || 0}</strong>`;
+
+      const listEl = document.getElementById('syncLogList');
+      if (!discordConfig.logs || discordConfig.logs.length === 0) {
+        listEl.innerHTML = '<li class="text-slate-500">في انتظار أول عملية مزامنة...</li>';
+        return;
+      }
+
+      listEl.innerHTML = discordConfig.logs.map(item =>
+        `<li class="flex items-start gap-1.5"><span class="text-neon-400 font-mono shrink-0">[${escapeHtml(item.time)}]</span><span>${escapeHtml(item.msg)}</span></li>`
+      ).join('');
+    }
+
+    function setSyncStatus(mode, label) {
+      const dot = document.getElementById('headerSyncDot');
+      const text = document.getElementById('headerSyncText');
+      const pill = document.getElementById('syncStatusPill');
+
+      if (mode === 'active') {
+        dot.className = 'w-2 h-2 rounded-full bg-neon-400 animate-ping';
+        text.textContent = label || 'Discord Sync: نشط';
+        pill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-neon-500/20 text-neon-300 border border-neon-400/40';
+        pill.textContent = 'الفحص التلقائي يعمل';
+      } else if (mode === 'syncing') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        text.textContent = label || 'Discord Sync: جاري المزامنة...';
+        pill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40';
+        pill.textContent = 'جاري الجلب...';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-neon-400';
+        text.textContent = label || 'Discord Sync: جاهز';
+        pill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-trg-850 text-neon-300 border border-neon-500/30';
+        pill.textContent = 'متوقف مؤقتاً';
+      }
+    }
+
+    function toggleAutoSync() {
+      if (isAutoSyncRunning) {
+        stopAutoSync();
+        showToast('تم إيقاف الفحص التلقائي للديسكورد', 'info');
+      } else {
+        startAutoSync();
+        showToast('تم تشغيل الفحص التلقائي للديسكورد', 'success');
+      }
+    }
+
+    function startAutoSync() {
+      saveDiscordSettings();
+      isAutoSyncRunning = true;
+      const btn = document.getElementById('toggleAutoSyncBtn');
+      btn.textContent = '⏹ إيقاف الفحص التلقائي';
+      btn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-black bg-amber-500 hover:bg-amber-400 text-trg-950 transition-all';
+      setSyncStatus('active', `Discord Sync: كل ${discordConfig.intervalSec}ث`);
+      addSyncLog(`تم تشغيل الفحص التلقائي كل ${discordConfig.intervalSec} ثانية`);
+
+      syncDiscordNow(true);
+      if (autoSyncTimer) clearInterval(autoSyncTimer);
+      autoSyncTimer = setInterval(() => {
+        syncDiscordNow(true);
+      }, (discordConfig.intervalSec || 30) * 1000);
+    }
+
+    function stopAutoSync() {
+      isAutoSyncRunning = false;
+      if (autoSyncTimer) {
+        clearInterval(autoSyncTimer);
+        autoSyncTimer = null;
+      }
+      const btn = document.getElementById('toggleAutoSyncBtn');
+      btn.textContent = '▶ تشغيل الفحص التلقائي';
+      btn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-black bg-neon-500 hover:bg-neon-400 text-trg-950 transition-all';
+      setSyncStatus('idle', 'Discord Sync: جاهز');
+    }
+
+    // تحليل نص أو مصفوفة رسائل قادمة من الديسكورد وتحويلها إلى مخالفات
+    function parseDiscordMessagesToRules(rawInput) {
+      if (!rawInput) return [];
+      const extracted = [];
+
+      // محاولة قراءة JSON إذا كان المدخل بصيغة JSON
+      let trimmed = String(rawInput).trim();
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.messages) ? parsed.messages : [parsed]);
+          list.forEach((entry, idx) => {
+            if (!entry) return;
+            const msgId = entry.id || `json_${idx}_${Date.now()}`;
+            if (typeof entry === 'string') {
+              const parsedFromStr = parseTextBlockToRule(entry, msgId);
+              if (parsedFromStr) extracted.push(parsedFromStr);
+            } else if (entry.title) {
+              extracted.push({
+                externalId: String(msgId),
+                title: String(entry.title).trim(),
+                category: entry.category === 'fight' ? 'fight' : 'general',
+                punishmentType: entry.punishmentType || (entry.category === 'fight' ? 'fight_ban' : 'jail'),
+                minutes: Number(entry.minutes) || 0,
+                mute: entry.mute ? String(entry.mute).trim() : '',
+                note: entry.note ? String(entry.note).trim() : '',
+              });
+            } else if (entry.content) {
+              const parsedFromContent = parseTextBlockToRule(String(entry.content), msgId);
+              if (parsedFromContent) extracted.push(parsedFromContent);
+            }
+          });
+          return extracted;
+        } catch (e) {
+          // إذا لم يكن JSON صالحاً، نكمل كتحليل نصي عادي
+        }
+      }
+
+      // تقسيم النص إلى كتل (تفصلها سطور فارغة أو فواصل رسائل)
+      const blocks = trimmed
+        .split(/\n\s*\n|---+|===+/)
+        .map(b => b.trim())
+        .filter(Boolean);
+
+      blocks.forEach((block, idx) => {
+        const rule = parseTextBlockToRule(block, `msg_${Date.now()}_${idx}`);
+        if (rule) extracted.push(rule);
+      });
+
+      return extracted;
+    }
+
+    function parseTextBlockToRule(blockText, externalId) {
+      const lines = blockText
+        .split(/\r?\n/)
+        .map(l => l.replace(/^\*\*|\*\*$/g, '').trim())
+        .filter(Boolean);
+
+      if (lines.length === 0) return null;
+
+      // تجاهل الأسطر التي هي منشنات أو عناوين أقسام فقط
+      const meaningfulLines = lines.filter(l => !/^<@!?&?\d+>$/.test(l) && !/^\|\|\s*@everyone\s*\|\|$/.test(l));
+      if (meaningfulLines.length === 0) return null;
+
+      let title = meaningfulLines[0];
+      let minutes = 30;
+      let category = 'general';
+      let punishmentType = 'jail';
+      let mute = '';
+      let note = '';
+
+      const fullText = meaningfulLines.join(' ');
+
+      // تحديد القسم ونوع العقوبة
+      if (/باند\s*فايت|fight\s*rp/i.test(fullText)) {
+        category = 'fight';
+        punishmentType = 'fight_ban';
+        note = 'باند فايت اربي';
+      } else if (/تحويل\s*إلى\s*مسؤول|مسؤولي\s*الباند|باند\s*منجر/i.test(fullText)) {
+        punishmentType = 'escalate';
+        minutes = 0;
+      }
+
+      // استخراج المدة بالدقائق
+      const minMatch = fullText.match(/(\d+)\s*(?:دقيقه|دقيقة|دقائق)/);
+      if (minMatch && punishmentType !== 'escalate') {
+        minutes = parseInt(minMatch[1], 10) || 0;
+      }
+
+      // استخراج الميوت
+      const muteMatch = meaningfulLines.find(l => /ميوت/.test(l));
+      if (muteMatch) {
+        mute = muteMatch.replace(/^\(|\)$/g, '').trim();
+      }
+
+      // استخراج الملاحظة
+      const noteMatch = meaningfulLines.find(l => /ملاحظة|يتم\s*تدبيل|يتم\s*رفع|يتحول|باند\s*فايت/.test(l));
+      if (noteMatch && noteMatch !== title) {
+        note = noteMatch.replace(/^\(|\)$/g, '').trim();
+      }
+
+      // تنظيف العنوان إذا كان يحتوي على مدة في نفس السطر
+      title = title
+        .replace(/\s*\d+\s*(?:دقيقه|دقيقة|دقائق).*$/, '')
+        .replace(/^[•\-*]+\s*/, '')
+        .trim();
+
+      if (!title || title.length < 2) return null;
+
+      return {
+        externalId: String(externalId),
+        title,
+        category,
+        punishmentType,
+        minutes,
+        mute,
+        note,
+      };
+    }
+
+    function appendParsedRules(parsedRules, sourceLabel) {
+      if (!Array.isArray(parsedRules) || parsedRules.length === 0) return 0;
+
+      let added = 0;
+      const seenSet = new Set(discordConfig.seenMessageIds || []);
+
+      parsedRules.forEach(item => {
+        if (item.externalId && seenSet.has(item.externalId)) {
+          return;
+        }
+
+        // منع التكرار إذا كانت نفس المخالفة موجودة بنفس العنوان والمدة
+        const exists = rulesData.some(
+          r => r.title.trim() === item.title.trim() && Number(r.minutes) === Number(item.minutes)
+        );
+
+        if (!exists) {
+          const nextId = rulesData.length > 0 ? Math.max(...rulesData.map(r => Number(r.id) || 0)) + 1 : 1;
+          rulesData.unshift({
+            id: nextId,
+            title: item.title,
+            category: item.category,
+            punishmentType: item.punishmentType,
+            minutes: item.minutes,
+            mute: item.mute,
+            note: item.note,
+          });
+          added += 1;
+        }
+
+        if (item.externalId) {
+          seenSet.add(item.externalId);
+        }
+      });
+
+      discordConfig.seenMessageIds = Array.from(seenSet).slice(-300);
+      if (added > 0) {
+        discordConfig.autoAddedCount = (discordConfig.autoAddedCount || 0) + added;
+        persistRules();
+        applyFilters();
+        addSyncLog(`تمت إضافة ${added} مخالفة جديدة تلقائياً (${sourceLabel})`);
+        showToast(`تمت إضافة ${added} مخالفة جديدة من الديسكورد`, 'success');
+      } else {
+        addSyncLog(`تم الفحص (${sourceLabel}): لا توجد مخالفات جديدة`);
+      }
+
+      saveDiscordConfig();
+      return added;
+    }
+
+    function ingestManualDiscordInput() {
+      const textarea = document.getElementById('discordRawInput');
+      const raw = textarea.value.trim();
+      if (!raw) {
+        showToast('اكتب أو الصق رسالة محاسبة أولاً', 'error');
+        return;
+      }
+
+      const parsed = parseDiscordMessagesToRules(raw);
+      if (parsed.length === 0) {
+        showToast('لم يتم التعرف على مخالفة في النص المدخل', 'error');
+        return;
+      }
+
+      const added = appendParsedRules(parsed, 'إدخال مباشر');
+      if (added > 0) {
+        textarea.value = '';
+      }
+    }
+
+    function fillSampleDiscordPayload() {
+      const sample = `مخالفة قيادة عكسية\n45 دقيقه سجن\n( ميوت لمده 24 ساعه شات )`;
+      document.getElementById('discordRawInput').value = sample;
+      showToast('تم إدراج مثال رسالة محاسبة من الديسكورد', 'info');
+    }
+
+    async function syncDiscordNow(silent = false) {
+      saveDiscordSettings();
+      const prevMode = isAutoSyncRunning ? 'active' : 'idle';
+      setSyncStatus('syncing', 'Discord Sync: جاري الجلب...');
+
+      try {
+        // أولاً: التحقق من وجود نص مكتوب في حقل الاستيراد الفوري
+        const manualText = document.getElementById('discordRawInput').value.trim();
+        if (manualText) {
+          const parsedManual = parseDiscordMessagesToRules(manualText);
+          if (parsedManual.length > 0) {
+            const added = appendParsedRules(parsedManual, 'صندوق الرسائل');
+            if (added > 0) {
+              document.getElementById('discordRawInput').value = '';
+            }
+          }
+        }
+
+        // ثانياً: إذا تم ضبط رابط Bridge / Feed خارجي، يتم جلبه تلقائياً
+        if (discordConfig.feedUrl) {
+          const res = await fetch(discordConfig.feedUrl, { cache: 'no-store' });
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          const contentType = res.headers.get('content-type') || '';
+          const payload = contentType.includes('application/json') ? await res.json() : await res.text();
+          const serialized = typeof payload === 'string' ? payload : JSON.stringify(payload);
+          const parsedFeed = parseDiscordMessagesToRules(serialized);
+          appendParsedRules(parsedFeed, 'Discord Feed');
+        } else if (discordConfig.channelId && discordConfig.botToken) {
+          // محاولة الجلب المباشر (تعمل إذا كان هناك وسيط أو بيئة تسمح بذلك)
+          const url = `https://discord.com/api/v10/channels/${encodeURIComponent(discordConfig.channelId)}/messages?limit=15`;
+          const res = await fetch(url, {
+            headers: {
+              Authorization: discordConfig.botToken.startsWith('Bot ')
+                ? discordConfig.botToken
+                : `Bot ${discordConfig.botToken}`,
+            },
+          });
+          if (!res.ok) {
+            throw new Error(`تعذر الوصول للروم (${res.status}) — استخدم رابط Bridge/Feed أو الصق الرسائل`);
+          }
+          const messages = await res.json();
+          if (Array.isArray(messages)) {
+            const combinedText = messages
+              .slice()
+              .reverse()
+              .map(m => `${m.content || ''}\n${(m.embeds || []).map(e => `${e.title || ''}\n${e.description || ''}`).join('\n')}`)
+              .filter(t => t.trim().length > 0)
+              .join('\n---\n');
+            const parsedApi = parseDiscordMessagesToRules(combinedText);
+            appendParsedRules(parsedApi, `روم ${discordConfig.channelId}`);
+          }
+        } else if (!manualText) {
+          addSyncLog('تم الفحص: أضف رابط Feed/Bridge أو الصق رسالة محاسبة للمزامنة');
+          if (!silent) {
+            showToast('أضف رابط Feed/Bridge أو الصق رسالة محاسبة للمزامنة', 'info');
+          }
+        }
+      } catch (err) {
+        addSyncLog(`تنبيه مزامنة: ${err.message || 'تعذر الاتصال'}`);
+        if (!silent) {
+          showToast(err.message || 'تعذر جلب رسائل الديسكورد مباشرة', 'error');
+        }
+      } finally {
+        if (isAutoSyncRunning) {
+          setSyncStatus('active', `Discord Sync: كل ${discordConfig.intervalSec}ث`);
+        } else {
+          setSyncStatus(prevMode, 'Discord Sync: جاهز');
+        }
+      }
     }
 
     // حساب وزن العقوبة للترتيب التصاعدي من الأدنى إلى الأعلى في قسم "الكل"
@@ -832,259 +1407,4 @@
         const isFight = rule.category === 'fight';
 
         const categoryBadge = isFight
-          ? `<span class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-neon-500/15 text-neon-300 border border-neon-400/35">Fight Rp-Rules</span>`
-          : `<span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-trg-800 text-slate-300 border border-neon-500/20">punishments-Rules</span>`;
-
-        const muteHtml = rule.mute && rule.mute.trim() !== ''
-          ? `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/35">
-               <span>🔇</span>
-               <span>${escapeHtml(rule.mute)}</span>
-             </span>`
-          : '';
-
-        const noteHtml = rule.note && rule.note.trim() !== ''
-          ? `<div class="mt-3 bg-trg-950/90 border border-neon-500/20 rounded-xl p-3 text-xs text-slate-300 leading-relaxed flex items-start gap-2">
-               <span class="text-neon-400 font-extrabold shrink-0">ملاحظة:</span>
-               <span>${escapeHtml(rule.note)}</span>
-             </div>`
-          : '';
-
-        return `
-          <article class="bg-trg-900/95 hover:bg-trg-850 border border-neon-500/20 hover:border-neon-400/50 rounded-2xl p-5 flex flex-col justify-between transition-all shadow-lg card-enter">
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-3">
-                ${categoryBadge}
-                <div class="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onclick="openEditModal(${rule.id})"
-                    title="تعديل المخالفة"
-                    class="px-2 py-1 rounded-lg text-xs text-slate-400 hover:text-neon-300 hover:bg-trg-750 transition-colors"
-                  >
-                    ✏️
-                  </button>
-                  <button
-                    type="button"
-                    onclick="promptDeleteRule(${rule.id})"
-                    title="حذف المخالفة"
-                    class="px-2 py-1 rounded-lg text-xs text-slate-400 hover:text-rose-400 hover:bg-trg-750 transition-colors"
-                  >
-                    🗑️
-                  </button>
-                </div>
-              </div>
-
-              <h2 class="text-base sm:text-lg font-extrabold text-white font-cairo leading-snug mb-3">
-                ${escapeHtml(rule.title)}
-              </h2>
-
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border ${details.mainBadgeClass}">
-                  ${escapeHtml(details.mainBadge)}
-                </span>
-                ${muteHtml}
-              </div>
-
-              ${noteHtml}
-            </div>
-          </article>
-        `;
-      }).join('');
-    }
-
-    function syncFormTypeOptions() {
-      const cat = document.getElementById('formCategory').value;
-      const typeSelect = document.getElementById('formPunishmentType');
-      const minutesBox = document.getElementById('minutesFieldBox');
-
-      if (cat === 'fight') {
-        if (typeSelect.value === 'jail') {
-          typeSelect.value = 'fight_ban';
-        }
-      } else if (typeSelect.value === 'fight_ban') {
-        typeSelect.value = 'jail';
-      }
-
-      if (typeSelect.value === 'escalate') {
-        minutesBox.classList.add('opacity-40', 'pointer-events-none');
-        document.getElementById('formMinutes').value = '0';
-      } else {
-        minutesBox.classList.remove('opacity-40', 'pointer-events-none');
-      }
-    }
-
-    function openAddModal() {
-      document.getElementById('ruleModalTitle').textContent = 'إضافة مخالفة جديدة';
-      document.getElementById('formRuleId').value = '';
-      document.getElementById('formTitle').value = '';
-      document.getElementById('formCategory').value = 'general';
-      document.getElementById('formPunishmentType').value = 'jail';
-      document.getElementById('formMinutes').value = '30';
-      document.getElementById('formMute').value = '';
-      document.getElementById('formNote').value = '';
-      syncFormTypeOptions();
-
-      const modal = document.getElementById('ruleModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      document.getElementById('formTitle').focus();
-    }
-
-    function openEditModal(ruleId) {
-      const rule = rulesData.find(r => r.id === ruleId);
-      if (!rule) return;
-
-      document.getElementById('ruleModalTitle').textContent = 'تعديل المخالفة';
-      document.getElementById('formRuleId').value = rule.id;
-      document.getElementById('formTitle').value = rule.title;
-      document.getElementById('formCategory').value = rule.category;
-      document.getElementById('formPunishmentType').value = rule.punishmentType || (rule.category === 'fight' ? 'fight_ban' : 'jail');
-      document.getElementById('formMinutes').value = rule.minutes ?? 0;
-      document.getElementById('formMute').value = rule.mute || '';
-      document.getElementById('formNote').value = rule.note || '';
-      syncFormTypeOptions();
-
-      const modal = document.getElementById('ruleModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      document.getElementById('formTitle').focus();
-    }
-
-    function closeRuleModal() {
-      const modal = document.getElementById('ruleModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function handleRuleSubmit(event) {
-      event.preventDefault();
-
-      const idVal = document.getElementById('formRuleId').value;
-      const title = document.getElementById('formTitle').value.trim();
-      const category = document.getElementById('formCategory').value;
-      const punishmentType = document.getElementById('formPunishmentType').value;
-      const minutes = punishmentType === 'escalate' ? 0 : Math.max(0, parseInt(document.getElementById('formMinutes').value, 10) || 0);
-      const mute = document.getElementById('formMute').value.trim();
-      const note = document.getElementById('formNote').value.trim();
-
-      if (!title) {
-        showToast('يرجى إدخال اسم التهمة', 'error');
-        return;
-      }
-
-      if (idVal) {
-        const idx = rulesData.findIndex(r => r.id === Number(idVal));
-        if (idx !== -1) {
-          rulesData[idx] = {
-            ...rulesData[idx],
-            title,
-            category,
-            punishmentType,
-            minutes,
-            mute,
-            note,
-          };
-          showToast('تم تحديث المخالفة بنجاح', 'success');
-        }
-      } else {
-        const nextId = rulesData.length > 0 ? Math.max(...rulesData.map(r => Number(r.id) || 0)) + 1 : 1;
-        rulesData.unshift({
-          id: nextId,
-          title,
-          category,
-          punishmentType,
-          minutes,
-          mute,
-          note,
-        });
-        showToast('تمت إضافة المخالفة بنجاح', 'success');
-      }
-
-      persistRules();
-      applyFilters();
-      closeRuleModal();
-    }
-
-    function promptDeleteRule(ruleId) {
-      const rule = rulesData.find(r => r.id === ruleId);
-      if (!rule) return;
-
-      document.getElementById('confirmTitle').textContent = 'حذف المخالفة';
-      document.getElementById('confirmDesc').textContent = `هل تريد حذف مخالفة "${rule.title}" من القائمة؟`;
-
-      const btn = document.getElementById('confirmBtn');
-      btn.onclick = () => {
-        rulesData = rulesData.filter(r => r.id !== ruleId);
-        persistRules();
-        applyFilters();
-        closeConfirmBox();
-        showToast('تم حذف المخالفة', 'info');
-      };
-
-      const box = document.getElementById('confirmBox');
-      box.classList.remove('hidden');
-      box.classList.add('flex');
-    }
-
-    function openResetModal() {
-      document.getElementById('confirmTitle').textContent = 'استعادة القائمة الافتراضية';
-      document.getElementById('confirmDesc').textContent = 'سيتم استرجاع جميع المخالفات الـ 44 الافتراضية وحذف أي تعديلات أو إضافات محلية. هل تريد المتابعة؟';
-
-      const btn = document.getElementById('confirmBtn');
-      btn.onclick = () => {
-        rulesData = cloneRules(INITIAL_RULES);
-        persistRules();
-        resetAllFilters();
-        closeConfirmBox();
-        showToast('تمت استعادة القائمة الافتراضية بنجاح', 'success');
-      };
-
-      const box = document.getElementById('confirmBox');
-      box.classList.remove('hidden');
-      box.classList.add('flex');
-    }
-
-    function closeConfirmBox() {
-      const box = document.getElementById('confirmBox');
-      box.classList.add('hidden');
-      box.classList.remove('flex');
-    }
-
-    function showToast(message, variant = 'success') {
-      const area = document.getElementById('toastArea');
-      const toast = document.createElement('div');
-
-      const variantStyles = {
-        success: 'bg-trg-900 border-neon-400 text-white',
-        error: 'bg-rose-950 border-rose-500 text-rose-200',
-        info: 'bg-trg-850 border-neon-500/35 text-slate-100',
-      };
-
-      const variantIcons = {
-        success: '✅',
-        error: '⚠️',
-        info: 'ℹ️',
-      };
-
-      toast.className = `flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-2xl text-xs sm:text-sm font-bold card-enter max-w-sm ${variantStyles[variant] || variantStyles.success}`;
-      toast.innerHTML = `<span class="shrink-0">${variantIcons[variant] || '✅'}</span><span class="truncate">${escapeHtml(message)}</span>`;
-
-      area.appendChild(toast);
-
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(8px)';
-        toast.style.transition = 'all 0.25s ease';
-        setTimeout(() => toast.remove(), 250);
-      }, 2500);
-    }
-
-    function escapeHtml(str) {
-      if (str === null || str === undefined) return '';
-      const div = document.createElement('div');
-      div.textContent = String(str);
-      return div.innerHTML;
-    }
-  </script>
-</body>
-</html>
+          ? `<span class="text-[11px] font-extrabold px-2.5 py-1 
